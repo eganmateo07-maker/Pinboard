@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEGBOARD — Office Inventory Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onerror="window.__qrcodeLoadFailed=true"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" onerror="window.__jsQRLoadFailed=true"></script>
+<style>
+  :root{
+    --ink:#14181D;
+    --ink-soft:#4A525C;
+    --paper:#ECEEEA;
+    --paper-raised:#FFFFFF;
+    --line:#D5D7D0;
+    --yellow:#FFC53D;
+    --yellow-ink:#4A3200;
+    --steel:#3E6C8E;
+    --steel-soft:#E7EEF2;
+    --rust:#C4462C;
+    --rust-soft:#FBEAE6;
+    --moss:#4C7A52;
+    --moss-soft:#E9F1EA;
+    --amber:#B9791C;
+    --amber-soft:#FBF0DD;
+    --radius:10px;
+    --font-display:'Oswald',sans-serif;
+    --font-body:'IBM Plex Sans',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+    --shadow:0 1px 2px rgba(20,24,29,0.06), 0 4px 14px rgba(20,24,29,0.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(var(--line) 1.4px, transparent 1.4px);
+    background-size: 24px 24px;
+    background-color: var(--paper);
+    font-family:var(--font-body);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  #app{max-width:1180px;margin:0 auto;padding:20px 20px 60px;}
+  a{color:inherit;}
+  button{font-family:var(--font-body);cursor:pointer;}
+  input,select,textarea{font-family:var(--font-body);}
+  :focus-visible{outline:3px solid var(--yellow);outline-offset:2px;}
+
+  .topbar{
+    position:relative;
+    display:flex;align-items:flex-end;justify-content:space-between;
+    flex-wrap:wrap;gap:16px;
+    padding-bottom:18px;margin-bottom:6px;
+    border-bottom:2px solid var(--ink);
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:44px;height:44px;border-radius:8px;background:var(--ink);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    position:relative;
+  }
+  .brand-mark span{
+    width:8px;height:8px;border-radius:50%;background:var(--yellow);
+    box-shadow: 12px 0 0 var(--yellow), 6px 10px 0 var(--yellow), -6px 10px 0 var(--yellow), 0 -10px 0 var(--yellow);
+  }
+  .brand h1{
+    font-family:var(--font-display);font-weight:700;letter-spacing:0.04em;
+    text-transform:uppercase;font-size:26px;margin:0;line-height:1;
+  }
+  .brand p{margin:4px 0 0;font-size:13px;color:var(--ink-soft);}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;}
+  .stat{
+    background:var(--paper-raised);border:1px solid var(--line);border-radius:var(--radius);
+    padding:8px 14px;min-width:78px;text-align:center;box-shadow:var(--shadow);
+  }
+  .stat b{display:block;font-family:var(--font-mono);font-size:19px;line-height:1.2;}
+  .stat span{font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);}
+  .stat.today b{color:var(--amber);}
+  .stat.low b{color:var(--rust);}
+  .stat.total b{color:var(--steel);}
+  .admin-btn{
+    padding:8px 14px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;
+    font-size:12.5px;font-weight:600;color:var(--ink-soft);align-self:center;
+  }
+  .admin-btn:hover{background:var(--paper-raised);}
+  .admin-btn.active{background:var(--moss);border-color:var(--moss);color:#fff;}
+  .admin-popover{
+    position:absolute;top:calc(100% + 8px);right:0;z-index:60;
+    background:var(--paper-raised);border:1px solid var(--line);border-radius:10px;
+    padding:10px;box-shadow:var(--shadow);display:flex;gap:8px;
+  }
+  .admin-popover.hidden{display:none;}
+  .admin-popover input{padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;font-size:13px;width:130px;}
+  .admin-popover input:focus{border-color:var(--ink);}
+
+  .tabs{display:flex;gap:6px;margin:20px 0 18px;flex-wrap:wrap;}
+  .tab-btn{
+    font-family:var(--font-display);text-transform:uppercase;letter-spacing:0.05em;
+    font-size:13px;font-weight:600;padding:10px 18px;border-radius:999px;
+    border:1.5px solid var(--ink);background:transparent;color:var(--ink);
+    transition:background .15s,color .15s;
+  }
+  .tab-btn.active{background:var(--ink);color:var(--yellow);}
+  .tab-btn:not(.active):hover{background:var(--paper-raised);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;animation:fade .18s ease;}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  .board-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  .search-input, .select-input{
+    padding:10px 12px;border:1.5px solid var(--ink);border-radius:8px;
+    background:var(--paper-raised);font-size:14px;color:var(--ink);
+  }
+  .search-input{flex:1;min-width:200px;}
+  .search-input::placeholder{color:#9AA0A6;}
+
+  .pegboard{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));
+    gap:14px;
+  }
+  .tag-card{
+    position:relative;background:var(--paper-raised);border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px 12px 12px;box-shadow:var(--shadow);
+    cursor:pointer;transition:transform .12s ease, box-shadow .12s ease;
+    overflow:hidden;
+  }
+  .tag-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,24,29,0.10);}
+  .tag-hole{
+    position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+    width:13px;height:13px;border-radius:50%;
+    background:var(--paper);border:2px solid var(--line);
+  }
+  .tag-stripe{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--line);}
+  .tag-card.stock-high .tag-stripe{background:var(--moss);}
+  .tag-card.stock-mid .tag-stripe{background:var(--amber);}
+  .tag-card.stock-low .tag-stripe{background:var(--rust);}
+  .tag-photo{width:100%;height:72px;border-radius:7px;overflow:hidden;margin:6px 0 2px;background:var(--paper);}
+  .tag-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+  .tag-name{
+    font-family:var(--font-display);font-weight:600;font-size:14.5px;
+    text-transform:uppercase;letter-spacing:0.01em;line-height:1.25;
+    margin-top:4px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .tag-id{font-family:var(--font-mono);font-size:10.5px;color:#9AA0A6;margin-top:5px;}
+  .tag-status{margin-top:9px;font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;display:inline-block;}
+  .tag-card.stock-high .tag-status{background:var(--moss-soft);color:var(--moss);}
+  .tag-card.stock-mid .tag-status{background:var(--amber-soft);color:var(--amber);}
+  .tag-card.stock-low .tag-status{background:var(--rust-soft);color:var(--rust);}
+  .tag-category{font-size:10.5px;color:var(--steel);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin-top:5px;}
+  .empty-msg{padding:40px 10px;text-align:center;color:var(--ink-soft);font-size:14px;}
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(20,24,29,0.55);
+    display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;
+  }
+  .modal-overlay.hidden{display:none;}
+  .modal-tag{
+    background:var(--paper-raised);border-radius:14px;max-width:440px;width:100%;
+    max-height:90vh;overflow-y:auto;padding:26px 24px 22px;position:relative;
+    box-shadow:0 20px 50px rgba(20,24,29,0.3);
+  }
+  .modal-close{
+    position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;
+    border:1.5px solid var(--line);background:var(--paper);font-size:16px;line-height:1;
+    display:flex;align-items:center;justify-content:center;color:var(--ink-soft);
+  }
+  .modal-close:hover{background:var(--line);}
+  .qr-holder{display:flex;justify-content:center;margin:6px 0 14px;}
+  .qr-holder img, .qr-holder canvas{border-radius:8px;border:6px solid #fff;box-shadow:0 2px 10px rgba(20,24,29,0.15);}
+  .photo-view-wrap{display:flex;justify-content:center;margin:4px 0 10px;}
+  .photo-view-wrap img{width:140px;height:140px;object-fit:cover;border-radius:10px;border:4px solid #fff;box-shadow:0 2px 10px rgba(20,24,29,0.15);}
+  .photo-edit-row{display:flex;gap:12px;align-items:center;margin-bottom:14px;}
+  .photo-preview-wrap{
+    width:84px;height:84px;border-radius:10px;overflow:hidden;flex-shrink:0;
+    background:var(--paper);border:1.5px dashed var(--line);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .photo-preview-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
+  .photo-preview-wrap.empty img{display:none;}
+  .photo-preview-wrap.empty::after{content:'No photo';font-size:10px;color:var(--ink-soft);text-align:center;padding:0 6px;}
+  .photo-edit-actions{display:flex;flex-direction:column;gap:8px;}
+  .photo-upload-label{cursor:pointer;text-align:center;}
+  .field-row{margin-bottom:12px;}
+  .field-row label{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-soft);margin-bottom:4px;font-weight:600;}
+  .field-row input, .field-row textarea{
+    width:100%;padding:9px 11px;border:1.5px solid var(--line);border-radius:7px;font-size:14px;
+    background:var(--paper);color:var(--ink);
+  }
+  .field-row input:focus, .field-row textarea:focus{background:#fff;border-color:var(--ink);}
+  .name-title{font-family:var(--font-display);font-size:20px;text-transform:uppercase;font-weight:700;text-align:center;margin:2px 0 0;}
+  .id-sub{text-align:center;font-family:var(--font-mono);font-size:11.5px;color:#9AA0A6;margin-bottom:10px;}
+  .status-line{text-align:center;font-weight:600;margin-bottom:16px;font-size:14px;color:var(--ink-soft);}
+  .status-line.stock-high{color:var(--moss);}
+  .status-line.stock-mid{color:var(--amber);}
+  .status-line.stock-low{color:var(--rust);}
+  .usage-sub{text-align:center;font-size:12px;color:var(--ink-soft);margin:-10px 0 16px;}
+  .row-2{display:flex;gap:10px;}
+  .row-2 .field-row{flex:1;}
+  .btn-primary{
+    width:100%;padding:12px 0;border:none;border-radius:8px;background:var(--ink);color:var(--yellow);
+    font-family:var(--font-display);text-transform:uppercase;letter-spacing:0.05em;font-weight:700;
+    font-size:14px;margin-top:4px;
+  }
+  .btn-primary:hover{background:#262c34;}
+  .btn-primary:disabled{background:var(--line);color:var(--ink-soft);cursor:not-allowed;}
+  .divider{border:none;border-top:1px dashed var(--line);margin:18px 0 14px;}
+  .mini-heading{font-family:var(--font-display);text-transform:uppercase;font-size:12.5px;letter-spacing:0.05em;color:var(--ink-soft);margin-bottom:8px;font-weight:600;}
+  .save-details-row{display:flex;gap:8px;margin-top:2px;margin-bottom:10px;}
+  .save-details-row input{flex:1;}
+  .quick-restock-row{display:flex;gap:6px;align-items:center;margin-bottom:16px;flex-wrap:wrap;}
+  .quick-restock-row span{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.04em;font-weight:600;margin-right:2px;}
+  .restock-chip{
+    padding:5px 11px;border:1.5px solid var(--moss);border-radius:999px;background:var(--moss-soft);
+    color:var(--moss);font-size:12px;font-weight:700;
+  }
+  .restock-chip:hover{background:var(--moss);color:#fff;}
+  .log-del-btn{
+    border:none;background:transparent;color:var(--rust);font-size:15px;line-height:1;padding:2px 6px;
+    border-radius:5px;cursor:pointer;
+  }
+  .log-del-btn:hover{background:var(--rust-soft);}
+  .name-remember-row{display:flex;justify-content:space-between;align-items:center;margin-top:-8px;margin-bottom:12px;}
+  .name-remember-row button{background:none;border:none;color:var(--steel);font-size:11.5px;text-decoration:underline;padding:0;cursor:pointer;}
+  .btn-secondary{
+    padding:9px 14px;border:1.5px solid var(--ink);border-radius:7px;background:transparent;
+    font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;
+  }
+  .btn-secondary:hover{background:var(--paper);}
+  .mini-log{list-style:none;margin:0;padding:0;font-size:12.5px;}
+  .mini-log li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);color:var(--ink-soft);}
+  .mini-log li b{color:var(--ink);}
+  .tag-used{color:var(--steel);font-weight:600;}
+
+  .scan-wrap{max-width:460px;margin:0 auto;text-align:center;}
+  .scan-frame{
+    position:relative;width:100%;aspect-ratio:1/1;background:var(--ink);border-radius:14px;
+    overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow);
+  }
+  .scan-frame video{width:100%;height:100%;object-fit:cover;}
+  .scan-frame .reticle{
+    position:absolute;inset:14%;border:3px solid var(--yellow);border-radius:12px;
+    box-shadow:0 0 0 2000px rgba(0,0,0,0.35);pointer-events:none;
+  }
+  .scan-frame .placeholder{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:#B8BEC6;font-size:13px;gap:10px;padding:20px;text-align:center;
+  }
+  .scan-status{font-size:13.5px;color:var(--ink-soft);min-height:20px;margin-bottom:14px;}
+  .scan-btns{display:flex;gap:10px;justify-content:center;margin-bottom:22px;flex-wrap:wrap;}
+  .btn-yellow{
+    padding:12px 22px;border:none;border-radius:8px;background:var(--yellow);color:var(--yellow-ink);
+    font-family:var(--font-display);text-transform:uppercase;letter-spacing:0.05em;font-weight:700;font-size:13.5px;
+  }
+  .btn-yellow:hover{filter:brightness(0.96);}
+  .btn-yellow:disabled{background:var(--line);color:var(--ink-soft);cursor:not-allowed;filter:none;}
+  .btn-dark{
+    padding:12px 22px;border:none;border-radius:8px;background:var(--ink);color:#fff;
+    font-family:var(--font-display);text-transform:uppercase;letter-spacing:0.05em;font-weight:700;font-size:13.5px;
+  }
+  .manual-find{display:flex;gap:8px;max-width:420px;margin:0 auto;}
+  .manual-find input{flex:1;padding:10px 12px;border:1.5px solid var(--line);border-radius:7px;}
+
+  .log-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+  .log-toolbar .search-input{flex:1;min-width:200px;}
+  table.log-table{width:100%;border-collapse:collapse;background:var(--paper-raised);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);}
+  table.log-table th{
+    text-align:left;font-family:var(--font-display);text-transform:uppercase;font-size:11px;letter-spacing:0.05em;
+    color:var(--ink-soft);background:var(--paper);padding:10px 12px;border-bottom:2px solid var(--ink);
+  }
+  table.log-table td{padding:10px 12px;font-size:13px;border-bottom:1px solid var(--line);vertical-align:top;}
+  table.log-table tr:last-child td{border-bottom:none;}
+  .pill{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.03em;background:var(--steel-soft);color:var(--steel);}
+  .ts-cell{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);white-space:nowrap;}
+
+  .setup-grid{display:grid;grid-template-columns:1fr;gap:20px;max-width:720px;}
+  .card{background:var(--paper-raised);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow);}
+  .card h3{font-family:var(--font-display);text-transform:uppercase;font-size:15px;letter-spacing:0.03em;margin:0 0 6px;}
+  .card p.hint{font-size:13px;color:var(--ink-soft);margin:0 0 12px;line-height:1.5;}
+  .card textarea{width:100%;min-height:160px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:var(--font-mono);font-size:12.5px;line-height:1.6;resize:vertical;}
+  .card-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+  .danger-card{border-color:var(--rust);}
+  .danger-card h3{color:var(--rust);}
+  .btn-danger{padding:10px 16px;border:1.5px solid var(--rust);border-radius:7px;background:transparent;color:var(--rust);font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;}
+  .btn-danger:hover{background:var(--rust-soft);}
+  .shared-note{
+    display:flex;gap:8px;align-items:flex-start;background:var(--steel-soft);border:1px solid #CBDCE5;
+    border-radius:10px;padding:12px 14px;font-size:12.5px;color:#284759;line-height:1.5;
+  }
+
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;font-size:13.5px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.25);z-index:100;font-weight:500;
+  }
+  .toast.hidden{display:none;}
+
+  #printArea{display:none;}
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{display:grid !important;position:absolute;top:0;left:0;width:100%;
+      grid-template-columns:repeat(4,1fr);gap:10px;padding:10px;background:#fff;}
+    .print-tag{border:1px dashed #999;border-radius:6px;padding:8px;text-align:center;page-break-inside:avoid;}
+    .print-tag-label{font-family:var(--font-display);font-size:10px;text-transform:uppercase;font-weight:700;margin-top:4px;line-height:1.2;}
+    .print-tag-id{font-family:var(--font-mono);font-size:8px;color:#666;margin-top:2px;}
+  }
+
+  @media (max-width:640px){
+    .topbar{flex-direction:column;align-items:flex-start;}
+    .modal-tag{padding:22px 16px 18px;}
+    .row-2{flex-direction:column;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><span></span></div>
+      <div>
+        <h1>Pegboard</h1>
+        <p>Office inventory log · scan a tag, log who used it and how many</p>
+      </div>
+    </div>
+    <div class="stats" id="statsBar"></div>
+    <button class="admin-btn" id="adminToggleBtn" title="Unlock admin controls">🔒 Admin</button>
+    <div class="admin-popover hidden" id="adminPopover">
+      <input type="password" id="adminPassInput" placeholder="Passcode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="button" class="btn-secondary" id="adminShowBtn" title="Show/hide passcode">👁</button>
+      <button class="btn-secondary" id="adminUnlockBtn">Unlock</button>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="board">Board</button>
+    <button class="tab-btn" data-tab="scan">Scan</button>
+    <button class="tab-btn" data-tab="log">Activity Log</button>
+    <button class="tab-btn" data-tab="setup">Setup &amp; Print</button>
+  </nav>
+
+  <main>
+    <section id="tab-board" class="tab-panel active">
+      <div class="board-toolbar">
+        <input type="text" id="boardSearch" class="search-input" placeholder="Search items by name or tag ID…">
+        <select id="boardFilter" class="select-input">
+          <option value="all">All items</option>
+          <option value="stock-low">Low stock</option>
+          <option value="stock-mid">Medium stock</option>
+          <option value="stock-high">High stock</option>
+        </select>
+        <select id="boardCategoryFilter" class="select-input">
+          <option value="all">All categories</option>
+        </select>
+      </div>
+      <div id="itemsGrid" class="pegboard"></div>
+    </section>
+
+    <section id="tab-scan" class="tab-panel">
+      <div class="scan-wrap">
+        <div class="scan-frame" id="scanFrame">
+          <div class="placeholder" id="scanPlaceholder">
+            <div>📷</div>
+            <div>Point your camera at a printed tag to log it instantly.</div>
+          </div>
+          <video id="scanVideo" playsinline muted style="display:none;"></video>
+          <div class="reticle" id="scanReticle" style="display:none;"></div>
+        </div>
+        <div class="scan-status" id="scanStatus"></div>
+        <div class="scan-btns">
+          <button class="btn-yellow" id="startScanBtn">Start Camera</button>
+          <button class="btn-dark" id="stopScanBtn" style="display:none;">Stop</button>
+        </div>
+        <p class="mini-heading" style="text-align:center;">Or find it manually</p>
+        <div class="manual-find">
+          <input type="text" id="manualFindInput" placeholder="Type item name or tag ID…">
+          <button class="btn-secondary" id="manualFindBtn">Find</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-log" class="tab-panel">
+      <div class="log-toolbar">
+        <input type="text" id="logSearch" class="search-input" placeholder="Search by person or item…">
+        <button class="btn-secondary" id="exportCsvBtn">Export CSV</button>
+      </div>
+      <div id="logTableWrap"></div>
+    </section>
+
+    <section id="tab-setup" class="tab-panel">
+      <div class="setup-grid">
+        <div class="shared-note">
+          <span>ℹ️</span>
+          <span>This board's items and activity log are <b>shared</b> — everyone who opens this page sees and can edit the same data. That's what makes it useful for tracking a shared office inventory.</span>
+        </div>
+
+        <div class="card">
+          <h3>Name your 200 items</h3>
+          <p class="hint">The board starts with placeholders (Item 001–200). Paste your real item list below, one per line, in order — the first line becomes Item 001's name, and so on. Tag IDs and QR codes stay the same, so anything already printed keeps working.</p>
+          <textarea id="bulkNames"></textarea>
+          <div class="card-actions">
+            <button class="btn-dark" id="saveBulkNamesBtn">Save names</button>
+            <span id="bulkSaveMsg" style="font-size:12.5px;color:var(--moss);font-weight:600;"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Set stock levels</h3>
+          <p class="hint">One number per line, same order as the names above — that's how many of each item you're starting with. Cards turn green (plenty left), yellow (getting low), or red (nearly/fully out) as people log usage against this number.</p>
+          <textarea id="bulkStock"></textarea>
+          <div class="card-actions">
+            <button class="btn-dark" id="saveBulkStockBtn">Save stock levels</button>
+            <span id="bulkStockMsg" style="font-size:12.5px;color:var(--moss);font-weight:600;"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Set categories</h3>
+          <p class="hint">One category per line, same order as the names above (e.g. "Kitchen", "IT", "Cleaning"). Leave a line blank to leave that item uncategorized. This powers the category filter on the Board.</p>
+          <textarea id="bulkCategory"></textarea>
+          <div class="card-actions">
+            <button class="btn-dark" id="saveBulkCategoryBtn">Save categories</button>
+            <span id="bulkCategoryMsg" style="font-size:12.5px;color:var(--moss);font-weight:600;"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Print QR tags</h3>
+          <p class="hint">Generates a printable sheet with a QR code, name, and ID for every item (4 per row) — cut them out and stick one on each item. Scanning a tag with the Scan tab opens its log form directly.</p>
+          <div class="card-actions">
+            <button class="btn-yellow" id="printTagsBtn">Generate &amp; Print All Tags</button>
+          </div>
+        </div>
+
+        <div class="card danger-card">
+          <h3>Danger zone</h3>
+          <p class="hint">These actions affect everyone sharing this board. Use with care.</p>
+          <div class="card-actions">
+            <button class="btn-danger" id="clearLogsBtn">Clear activity log</button>
+            <button class="btn-danger" id="resetItemsBtn">Reset all items to defaults</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal-tag" id="modalTag"></div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var state = { items: [], logs: [], loaded:false };
+  var current = { itemId:null, pendingPhoto: undefined };
+  var scanning = false, scanStream = null;
+  var DAY_MS = 24*60*60*1000;
+  var activeTab = 'board';
+  var isAdmin = false;
+
+  var SUPABASE_URL = 'YOUR_SUPABASE_URL';        // e.g. 'https://abcxyz.supabase.co'
+  var SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';   // the "anon public" key
+
+  var ADMIN_PASSCODE = 'Smith7607';
+
+  var CONFIGURED = SUPABASE_URL.indexOf('YOUR_') !== 0 && SUPABASE_KEY.indexOf('YOUR_') !== 0;
+
+  function pad3(n){ return String(n).padStart(3,'0'); }
+  function escapeHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function fmtTs(ts){
+    var d = new Date(ts);
+    return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' · ' +
+           d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+  }
+
+  var inMemoryName = '';
+  function getRememberedName(){
+    try{ return window.localStorage.getItem('pegboard:username') || ''; }
+    catch(e){ return inMemoryName; }
+  }
+  function setRememberedName(name){
+    try{ window.localStorage.setItem('pegboard:username', name || ''); }
+    catch(e){ inMemoryName = name || ''; }
+  }
+
+  function seedItems(){
+    var arr = [];
+    for(var i=1;i<=200;i++){
+      arr.push({ id:'itm-'+pad3(i), name:'Item '+pad3(i), stock:10, category:'', photo:null });
+    }
+    return arr;
+  }
+
+  function sbHeaders(extra){
+    var h = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
+    if(extra) for(var k in extra) h[k] = extra[k];
+    return h;
+  }
+  async function sbGet(table, query){
+    var res = await fetch(SUPABASE_URL + '/rest/v1/' + table + (query || ''), { headers: sbHeaders() });
+    if(!res.ok) throw new Error('GET ' + table + ' failed: ' + res.status);
+    return res.json();
+  }
+  async function sbUpsert(table, rows){
+    var res = await fetch(SUPABASE_URL + '/rest/v1/' + table, {
+      method: 'POST',
+      headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(rows)
+    });
+    if(!res.ok) throw new Error('Upsert ' + table + ' failed: ' + res.status);
+  }
+  async function sbDeleteAll(table){
+    var res = await fetch(SUPABASE_URL + '/rest/v1/' + table + '?id=not.is.null', {
+      method: 'DELETE', headers: sbHeaders({ 'Prefer': 'return=minimal' })
+    });
+    if(!res.ok) throw new Error('Delete ' + table + ' failed: ' + res.status);
+  }
+  async function sbDeleteRow(table, id){
+    var res = await fetch(SUPABASE_URL + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id), {
+      method: 'DELETE', headers: sbHeaders({ 'Prefer': 'return=minimal' })
+    });
+    if(!res.ok) throw new Error('Delete row from ' + table + ' failed: ' + res.status);
+  }
+
+  function backfillItemFields(items){
+    items.forEach(function(i){
+      if(typeof i.stock !== 'number' || isNaN(i.stock)) i.stock = 10;
+      if(typeof i.category !== 'string') i.category = '';
+      if(typeof i.photo === 'undefined') i.photo = null;
+    });
+  }
+
+  async function loadData(){
+    if(!CONFIGURED){
+      state.items = seedItems();
+      state.logs = [];
+      state.loaded = true;
+      showToast('Demo mode — add your Supabase URL/key at the top of the file to save data for real.');
+      return;
+    }
+    try{
+      var items = await sbGet('items', '?select=*&order=id.asc');
+      if(!items || items.length === 0){
+        items = seedItems();
+        await sbUpsert('items', items);
+      }
+      backfillItemFields(items);
+      var logs = await sbGet('logs', '?select=*&order=ts.desc');
+      state.items = items;
+      state.logs = logs || [];
+    }catch(e){
+      showToast('Could not reach the database — check your Supabase URL/key and table setup.');
+      state.items = seedItems();
+      state.logs = [];
+    }
+    state.loaded = true;
+  }
+
+  async function pollRefresh(){
+    if(!CONFIGURED) return;
+    try{
+      var items = await sbGet('items', '?select=*&order=id.asc');
+      var logs = await sbGet('logs', '?select=*&order=ts.desc');
+      if(items) backfillItemFields(items);
+      state.items = items || state.items;
+      state.logs = logs || state.logs;
+      populateCategoryFilter();
+      renderStats();
+      if(activeTab === 'board') renderBoard();
+      if(activeTab === 'log') renderLogTab();
+    }catch(e){ }
+  }
+
+  function findItem(id){
+    return state.items.find(function(i){ return i.id === id; });
+  }
+
+  function computeUsage(item){
+    var totalQty = 0, count = 0, lastTs = null, lastPerson = null;
+    for(var i=0;i<state.logs.length;i++){
+      var l = state.logs[i];
+      if(l.itemId === item.id){
+        totalQty += l.qty;
+        count++;
+        if(lastTs === null || l.ts > lastTs){ lastTs = l.ts; lastPerson = l.person; }
+      }
+    }
+    var usedToday = lastTs !== null && (Date.now() - lastTs) < DAY_MS;
+    var stock = (typeof item.stock === 'number' && !isNaN(item.stock)) ? item.stock : 0;
+    var remaining = Math.max(0, stock - totalQty);
+    var ratio = stock > 0 ? remaining / stock : 0;
+    var cls = (stock <= 0 || ratio < 0.2) ? 'stock-low' : (ratio < 0.5 ? 'stock-mid' : 'stock-high');
+    return { totalQty: totalQty, count: count, lastTs: lastTs, lastPerson: lastPerson, usedToday: usedToday,
+              stock: stock, remaining: remaining, cls: cls };
+  }
+
+  function showToast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function(){ t.classList.add('hidden'); }, 2600);
+  }
+
+  function renderStats(){
+    var usedToday = 0, lowStock = 0;
+    state.logs.forEach(function(l){
+      if((Date.now() - l.ts) < DAY_MS) usedToday += l.qty;
+    });
+    state.items.forEach(function(item){
+      if(computeUsage(item).cls === 'stock-low') lowStock++;
+    });
+    document.getElementById('statsBar').innerHTML =
+      '<div class="stat"><b>'+state.items.length+'</b><span>Items</span></div>'+
+      '<div class="stat low"><b>'+lowStock+'</b><span>Low stock</span></div>'+
+      '<div class="stat today"><b>'+usedToday+'</b><span>Used today</span></div>';
+  }
+
+  function populateCategoryFilter(){
+    var sel = document.getElementById('boardCategoryFilter');
+    var current = sel.value || 'all';
+    var cats = Array.from(new Set(state.items.map(function(i){ return (i.category||'').trim(); }).filter(Boolean))).sort();
+    sel.innerHTML = '<option value="all">All categories</option>' +
+      cats.map(function(c){ return '<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>'; }).join('');
+    if(cats.indexOf(current) !== -1 || current === 'all') sel.value = current;
+  }
+
+  function renderBoard(){
+    var q = (document.getElementById('boardSearch').value || '').toLowerCase().trim();
+    var filter = document.getElementById('boardFilter').value;
+    var catFilter = document.getElementById('boardCategoryFilter').value;
+    var grid = document.getElementById('itemsGrid');
+
+    var list = state.items.filter(function(item){
+      if(q && item.name.toLowerCase().indexOf(q) === -1 && item.id.toLowerCase().indexOf(q) === -1) return false;
+      var s = computeUsage(item);
+      if(filter !== 'all' && s.cls !== filter) return false;
+      if(catFilter !== 'all' && (item.category||'') !== catFilter) return false;
+      return true;
+    });
+
+    if(list.length === 0){
+      grid.innerHTML = '<div class="empty-msg">No items match that search.</div>';
+      return;
+    }
+
+    var html = list.map(function(item){
+      var s = computeUsage(item);
+      var statusText = s.remaining <= 0
+        ? 'Out of stock'
+        : (s.cls === 'stock-low' ? 'Low — ' + s.remaining + ' left' : s.remaining + ' in stock');
+      var photoHtml = item.photo ? '<div class="tag-photo"><img src="'+item.photo+'" alt="" loading="lazy"></div>' : '';
+      var catHtml = item.category ? '<div class="tag-category">'+escapeHtml(item.category)+'</div>' : '';
+      return '<div class="tag-card '+s.cls+'" data-id="'+item.id+'" tabindex="0" role="button" '+
+        'aria-label="'+escapeHtml(item.name)+', '+statusText+'">'+
+        '<span class="tag-hole"></span><span class="tag-stripe"></span>'+
+        photoHtml+
+        '<div class="tag-name">'+escapeHtml(item.name)+'</div>'+
+        '<div class="tag-id">'+item.id+'</div>'+
+        catHtml+
+        '<div class="tag-status">'+statusText+'</div>'+
+        '</div>';
+    }).join('');
+    grid.innerHTML = html;
+  }
+
+  function openModal(itemId){
+    var item = findItem(itemId);
+    if(!item){ showToast('No item found for that tag.'); return; }
+    current.itemId = itemId;
+    current.pendingPhoto = undefined;
+    renderModal();
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  }
+  function closeModal(){
+    document.getElementById('modalOverlay').classList.add('hidden');
+    current.itemId = null;
+  }
+
+  function renderModal(){
+    var item = findItem(current.itemId);
+    if(!item) return;
+    var s = computeUsage(item);
+    var statusText = s.remaining <= 0
+      ? 'Out of stock (' + s.stock + ' set)'
+      : s.remaining + ' of ' + s.stock + ' in stock';
+    var usageText = s.count === 0 ? 'Not used yet' :
+      ('Used ' + s.totalQty + '× total · last used ' + fmtTs(s.lastTs) + ' by ' + escapeHtml(s.lastPerson));
+
+    var itemLogs = state.logs.filter(function(l){ return l.itemId === item.id; })
+      .sort(function(a,b){ return b.ts - a.ts; }).slice(0,5);
+
+    var miniLogHtml = itemLogs.length
+      ? '<ul class="mini-log">' + itemLogs.map(function(l){
+          return '<li><span>'+fmtTs(l.ts)+' — <b>'+escapeHtml(l.person)+'</b></span>'+
+            '<span class="tag-used">Used '+l.qty+'</span></li>';
+        }).join('') + '</ul>'
+      : '<p style="font-size:12.5px;color:var(--ink-soft);">No activity logged yet.</p>';
+
+    var maxQty = Math.max(1, s.remaining);
+    var currentPhoto = (current.pendingPhoto !== undefined) ? current.pendingPhoto : (item.photo || '');
+    var hasPhoto = !!currentPhoto;
+
+    var photoViewHtml = hasPhoto
+      ? '<div class="photo-view-wrap"><img src="'+currentPhoto+'" alt="'+escapeHtml(item.name)+'"></div>'
+      : '';
+
+    var editBlockHtml = isAdmin
+      ? '<hr class="divider">'+
+        '<p class="mini-heading">Edit item</p>'+
+        '<div class="photo-edit-row">'+
+          '<div class="photo-preview-wrap'+(hasPhoto?'':' empty')+'" id="photoPreviewWrap">'+
+            '<img id="photoPreviewImg" src="'+(hasPhoto?currentPhoto:'')+'" alt="">'+
+          '</div>'+
+          '<div class="photo-edit-actions">'+
+            '<label class="btn-secondary photo-upload-label">Choose photo<input type="file" id="photoFileInput" accept="image/*" style="display:none;"></label>'+
+            '<button type="button" class="btn-secondary" id="removePhotoBtn" style="'+(hasPhoto?'':'display:none;')+'">Remove photo</button>'+
+          '</div>'+
+        '</div>'+
+        '<div class="save-details-row">'+
+          '<input type="text" id="editNameInput" value="'+escapeHtml(item.name)+'" placeholder="Item name">'+
+          '<input type="text" id="editCategoryInput" value="'+escapeHtml(item.category||'')+'" placeholder="Category" style="max-width:120px;">'+
+        '</div>'+
+        '<div class="save-details-row">'+
+          '<input type="number" id="editStockInput" min="0" value="'+s.stock+'" style="max-width:100px;" title="Stock on hand">'+
+          '<button class="btn-secondary" id="saveEditBtn" style="flex:1;">Save changes</button>'+
+        '</div>'+
+        '<div class="quick-restock-row">'+
+          '<span>Quick restock:</span>'+
+          '<button type="button" class="restock-chip" data-add="5">+5</button>'+
+          '<button type="button" class="restock-chip" data-add="10">+10</button>'+
+          '<button type="button" class="restock-chip" data-add="25">+25</button>'+
+          '<button type="button" class="restock-chip" data-add="50">+50</button>'+
+        '</div>'
+      : '';
+
+    var catChipHtml = item.category
+      ? '<div style="text-align:center;font-size:11.5px;color:var(--steel);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin:-4px 0 10px;">'+escapeHtml(item.category)+'</div>'
+      : '';
+
+    document.getElementById('modalTag').innerHTML =
+      '<button class="modal-close" id="modalCloseBtn" aria-label="Close">✕</button>'+
+      photoViewHtml+
+      '<div class="qr-holder" id="qrHolder"></div>'+
+      '<div class="name-title">'+escapeHtml(item.name)+'</div>'+
+      '<div class="id-sub">'+item.id+'</div>'+
+      catChipHtml+
+      '<div class="status-line '+s.cls+'">'+statusText+'</div>'+
+      '<div class="usage-sub">'+usageText+'</div>'+
+
+      '<div class="row-2">'+
+        '<div class="field-row"><label>Your name</label><input type="text" id="personInput" placeholder="e.g. Priya" autocomplete="off"></div>'+
+        '<div class="field-row" style="max-width:100px;"><label>Qty used</label><input type="number" id="qtyInput" min="1" max="'+maxQty+'" value="1"></div>'+
+      '</div>'+
+      '<div class="name-remember-row" id="nameRememberRow" style="display:none;"><span></span><button type="button" id="changeNameBtn">Not you? Change name</button></div>'+
+      '<div class="field-row"><label>Note (optional)</label><input type="text" id="noteInput" placeholder="e.g. used it for the Conference Room B setup"></div>'+
+      '<button class="btn-primary" id="submitLogBtn"'+(s.remaining<=0?' disabled':'')+'>'+(s.remaining<=0?'Out of stock':'Log usage')+'</button>'+
+
+      editBlockHtml+
+
+      '<hr class="divider">'+
+      '<p class="mini-heading">Recent activity for this item</p>'+
+      miniLogHtml;
+
+    var rememberedName = getRememberedName();
+    var personInput = document.getElementById('personInput');
+    var rememberRow = document.getElementById('nameRememberRow');
+    if(rememberedName){
+      personInput.value = rememberedName;
+      rememberRow.style.display = 'flex';
+    }
+    document.getElementById('changeNameBtn').onclick = function(){
+      setRememberedName('');
+      personInput.value = '';
+      rememberRow.style.display = 'none';
+      personInput.focus();
+    };
+
+    var qrHolder = document.getElementById('qrHolder');
+    qrHolder.innerHTML = '';
+    if(window.QRCode){
+      try{
+        new QRCode(qrHolder, { text:item.id, width:170, height:170, colorDark:'#14181D', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M });
+      }catch(e){ qrHolder.innerHTML = '<p style="font-size:12px;color:var(--ink-soft);">QR unavailable</p>'; }
+    }
+
+    document.getElementById('modalCloseBtn').onclick = closeModal;
+    if(isAdmin){
+      var saveBtn = document.getElementById('saveEditBtn');
+      if(saveBtn) saveBtn.onclick = saveItemEdit;
+      var photoInput = document.getElementById('photoFileInput');
+      if(photoInput) photoInput.addEventListener('change', handlePhotoInputChange);
+      var removeBtn = document.getElementById('removePhotoBtn');
+      if(removeBtn) removeBtn.onclick = handleRemovePhoto;
+      document.querySelectorAll('.restock-chip').forEach(function(btn){
+        btn.onclick = function(){
+          var stockInput = document.getElementById('editStockInput');
+          var add = parseInt(this.getAttribute('data-add'), 10) || 0;
+          var cur = parseInt(stockInput.value, 10) || 0;
+          stockInput.value = cur + add;
+        };
+      });
+    }
+    var submitBtn = document.getElementById('submitLogBtn');
+    if(submitBtn && !submitBtn.disabled) submitBtn.onclick = submitLog;
+  }
+
+  function readAndCompressImage(file){
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onload = function(){
+        var img = new Image();
+        img.onload = function(){
+          var maxDim = 480;
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          try{ resolve(canvas.toDataURL('image/jpeg', 0.72)); }
+          catch(e){ reject(e); }
+        };
+        img.onerror = function(){ reject(new Error('Could not read image')); };
+        img.src = reader.result;
+      };
+      reader.onerror = function(){ reject(new Error('Could not read file')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePhotoInputChange(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    if(file.type.indexOf('image/') !== 0){ showToast('Please choose an image file.'); return; }
+    try{
+      var dataUrl = await readAndCompressImage(file);
+      current.pendingPhoto = dataUrl;
+      var img = document.getElementById('photoPreviewImg');
+      var wrap = document.getElementById('photoPreviewWrap');
+      var removeBtn = document.getElementById('removePhotoBtn');
+      if(img) img.src = dataUrl;
+      if(wrap) wrap.classList.remove('empty');
+      if(removeBtn) removeBtn.style.display = '';
+      showToast('Photo ready — click Save to apply.');
+    }catch(err){
+      showToast('Could not process that image.');
+    }
+  }
+
+  function handleRemovePhoto(){
+    current.pendingPhoto = null;
+    var img = document.getElementById('photoPreviewImg');
+    var wrap = document.getElementById('photoPreviewWrap');
+    var removeBtn = document.getElementById('removePhotoBtn');
+    if(img) img.src = '';
+    if(wrap) wrap.classList.add('empty');
+    if(removeBtn) removeBtn.style.display = 'none';
+    showToast('Photo will be removed on Save.');
+  }
+
+  async function saveItemEdit(){
+    var item = findItem(current.itemId);
+    if(!item) return;
+    var name = document.getElementById('editNameInput').value.trim();
+    var category = document.getElementById('editCategoryInput').value.trim();
+    var stock = parseInt(document.getElementById('editStockInput').value, 10);
+    if(name) item.name = name;
+    item.category = category;
+    if(!isNaN(stock) && stock >= 0) item.stock = stock;
+    var payload = { id: item.id, name: item.name, stock: item.stock, category: item.category };
+    if(current.pendingPhoto !== undefined){
+      item.photo = current.pendingPhoto;
+      payload.photo = current.pendingPhoto;
+    }
+    if(CONFIGURED){
+      try{ await sbUpsert('items', [payload]); }
+      catch(e){ showToast('Save failed — check your connection.'); return; }
+    }
+    current.pendingPhoto = undefined;
+    showToast('Item updated.');
+    populateCategoryFilter();
+    renderModal(); renderBoard(); renderStats();
+  }
+
+  async function submitLog(){
+    var item = findItem(current.itemId);
+    if(!item) return;
+    var person = document.getElementById('personInput').value.trim();
+    var qty = parseInt(document.getElementById('qtyInput').value, 10);
+    var note = document.getElementById('noteInput').value.trim();
+
+    if(!person){ showToast('Enter your name first.'); return; }
+    if(!qty || qty < 1){ showToast('Enter a valid quantity.'); return; }
+
+    var s = computeUsage(item);
+    if(qty > s.remaining){ showToast('Only ' + s.remaining + ' left in stock.'); return; }
+
+    var log = {
+      id: 'log-' + Date.now() + '-' + Math.floor(Math.random()*1000),
+      itemId: item.id, person: person, qty: qty,
+      note: note, ts: Date.now()
+    };
+    if(CONFIGURED){
+      try{ await sbUpsert('logs', [log]); }
+      catch(e){ showToast('Save failed — check your connection.'); return; }
+    }
+    state.logs.push(log);
+    setRememberedName(person);
+    showToast('Logged: ' + person + ' used ' + qty + ' × ' + item.name);
+    renderModal(); renderBoard(); renderStats(); renderLogTab();
+  }
+
+  function setScanStatus(msg){ document.getElementById('scanStatus').textContent = msg; }
+
+  async function startScan(){
+    if(!window.jsQR){ setScanStatus('Scanner library failed to load — use manual find below.'); return; }
+    try{
+      scanStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } });
+    }catch(e){
+      setScanStatus('Camera permission denied or unavailable — use manual find below.');
+      return;
+    }
+    var video = document.getElementById('scanVideo');
+    video.srcObject = scanStream;
+    video.style.display = 'block';
+    document.getElementById('scanPlaceholder').style.display = 'none';
+    document.getElementById('scanReticle').style.display = 'block';
+    document.getElementById('startScanBtn').style.display = 'none';
+    document.getElementById('stopScanBtn').style.display = 'inline-block';
+    await video.play();
+    scanning = true;
+    setScanStatus('Scanning… hold a tag steady in frame.');
+    requestAnimationFrame(scanTick);
+  }
+
+  function stopScan(){
+    scanning = false;
+    if(scanStream){ scanStream.getTracks().forEach(function(t){ t.stop(); }); scanStream = null; }
+    var video = document.getElementById('scanVideo');
+    video.style.display = 'none';
+    document.getElementById('scanPlaceholder').style.display = 'flex';
+    document.getElementById('scanReticle').style.display = 'none';
+    document.getElementById('startScanBtn').style.display = 'inline-block';
+    document.getElementById('stopScanBtn').style.display = 'none';
+    setScanStatus('');
+  }
+
+  var scanCanvas = document.createElement('canvas');
+  function scanTick(){
+    if(!scanning) return;
+    var video = document.getElementById('scanVideo');
+    if(video.readyState === video.HAVE_ENOUGH_DATA){
+      scanCanvas.width = video.videoWidth;
+      scanCanvas.height = video.videoHeight;
+      var ctx = scanCanvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+      try{
+        var imgData = ctx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+        var code = jsQR(imgData.data, imgData.width, imgData.height);
+        if(code && code.data){
+          handleDecoded(code.data.trim());
+          return;
+        }
+      }catch(e){ }
+    }
+    requestAnimationFrame(scanTick);
+  }
+
+  function handleDecoded(data){
+    var item = findItem(data);
+    if(item){
+      setScanStatus('Found: ' + item.name);
+      stopScan();
+      openModal(item.id);
+    }else{
+      setScanStatus('Unrecognized tag ("' + data.slice(0,24) + '") — try again or use manual find.');
+      requestAnimationFrame(scanTick);
+    }
+  }
+
+  function manualFind(){
+    var q = document.getElementById('manualFindInput').value.trim().toLowerCase();
+    if(!q){ return; }
+    var item = state.items.find(function(i){ return i.id.toLowerCase() === q; }) ||
+               state.items.find(function(i){ return i.name.toLowerCase().indexOf(q) !== -1; });
+    if(item){ openModal(item.id); }
+    else{ showToast('No matching item.'); }
+  }
+
+  function renderLogTab(){
+    var q = (document.getElementById('logSearch').value || '').toLowerCase().trim();
+    var wrap = document.getElementById('logTableWrap');
+    var rows = state.logs.slice().sort(function(a,b){ return b.ts - a.ts; });
+
+    if(q){
+      rows = rows.filter(function(l){
+        var item = findItem(l.itemId);
+        var name = item ? item.name.toLowerCase() : '';
+        return l.person.toLowerCase().indexOf(q) !== -1 || name.indexOf(q) !== -1;
+      });
+    }
+
+    if(rows.length === 0){
+      wrap.innerHTML = '<div class="empty-msg">No activity logged yet. Log a use to see it here.</div>';
+      return;
+    }
+
+    var html = '<table class="log-table"><thead><tr>'+
+      '<th>When</th><th>Item</th><th>Person</th><th>Qty used</th><th>Note</th>'+
+      (isAdmin ? '<th></th>' : '')+
+      '</tr></thead><tbody>';
+    rows.forEach(function(l){
+      var item = findItem(l.itemId);
+      html += '<tr>'+
+        '<td class="ts-cell">'+fmtTs(l.ts)+'</td>'+
+        '<td>'+escapeHtml(item ? item.name : l.itemId)+'</td>'+
+        '<td>'+escapeHtml(l.person)+'</td>'+
+        '<td><span class="pill">'+l.qty+'</span></td>'+
+        '<td>'+escapeHtml(l.note || '—')+'</td>'+
+        (isAdmin ? '<td><button type="button" class="log-del-btn" data-log-id="'+l.id+'" title="Delete this entry (restores stock)">✕</button></td>' : '')+
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+
+    if(isAdmin){
+      wrap.querySelectorAll('.log-del-btn').forEach(function(btn){
+        btn.onclick = function(){ deleteLogEntry(btn.getAttribute('data-log-id')); };
+      });
+    }
+  }
+
+  function deleteLogEntry(logId){
+    var entry = state.logs.find(function(l){ return l.id === logId; });
+    if(!entry) return;
+    var item = findItem(entry.itemId);
+    var label = item ? item.name : entry.itemId;
+    showConfirm('Delete this log entry ('+entry.person+' · '+entry.qty+' × '+label+')? This restores that quantity to stock.', async function(){
+      if(CONFIGURED){
+        try{ await sbDeleteRow('logs', logId); }
+        catch(e){ showToast('Delete failed — check your connection.'); return; }
+      }
+      state.logs = state.logs.filter(function(l){ return l.id !== logId; });
+      showToast('Log entry deleted.');
+      renderBoard(); renderStats(); renderLogTab();
+      if(current.itemId) renderModal();
+    });
+  }
+
+  function exportCsv(){
+    var rows = state.logs.slice().sort(function(a,b){ return b.ts - a.ts; });
+    var lines = ['Timestamp,Item,ItemID,Person,Qty,Note'];
+    rows.forEach(function(l){
+      var item = findItem(l.itemId);
+      var vals = [
+        new Date(l.ts).toISOString(),
+        item ? item.name : '',
+        l.itemId, l.person, l.qty, (l.note || '')
+      ].map(function(v){
+        var s = String(v).replace(/"/g,'""');
+        return /[,"\n]/.test(s) ? '"'+s+'"' : s;
+      });
+      lines.push(vals.join(','));
+    });
+    var blob = new Blob([lines.join('\n')], { type:'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'pegboard-activity-log.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function renderSetupTab(){
+    document.getElementById('bulkNames').value = state.items.map(function(i){ return i.name; }).join('\n');
+    document.getElementById('bulkStock').value = state.items.map(function(i){ return i.stock; }).join('\n');
+    document.getElementById('bulkCategory').value = state.items.map(function(i){ return i.category || ''; }).join('\n');
+    populateCategoryFilter();
+  }
+
+  async function saveBulkNames(){
+    var lines = document.getElementById('bulkNames').value.split('\n');
+    var payload = [];
+    for(var i=0;i<state.items.length && i<lines.length;i++){
+      var v = lines[i].trim();
+      if(v){
+        state.items[i].name = v;
+        payload.push({ id: state.items[i].id, name: v });
+      }
+    }
+    if(CONFIGURED && payload.length){
+      try{ await sbUpsert('items', payload); }
+      catch(e){ showToast('Save failed — check your connection.'); return; }
+    }
+    document.getElementById('bulkSaveMsg').textContent = 'Saved ✓';
+    setTimeout(function(){ document.getElementById('bulkSaveMsg').textContent = ''; }, 2200);
+    renderBoard(); renderStats();
+  }
+
+  async function saveBulkStock(){
+    var lines = document.getElementById('bulkStock').value.split('\n');
+    var payload = [];
+    for(var i=0;i<state.items.length && i<lines.length;i++){
+      var v = parseInt(lines[i].trim(), 10);
+      if(!isNaN(v) && v >= 0){
+        state.items[i].stock = v;
+        payload.push({ id: state.items[i].id, stock: v });
+      }
+    }
+    if(CONFIGURED && payload.length){
+      try{ await sbUpsert('items', payload); }
+      catch(e){ showToast('Save failed — check your connection.'); return; }
+    }
+    document.getElementById('bulkStockMsg').textContent = 'Saved ✓';
+    setTimeout(function(){ document.getElementById('bulkStockMsg').textContent = ''; }, 2200);
+    renderBoard(); renderStats();
+  }
+
+  async function saveBulkCategory(){
+    var lines = document.getElementById('bulkCategory').value.split('\n');
+    var payload = [];
+    for(var i=0;i<state.items.length && i<lines.length;i++){
+      var v = lines[i].trim();
+      state.items[i].category = v;
+      payload.push({ id: state.items[i].id, category: v });
+    }
+    if(CONFIGURED && payload.length){
+      try{ await sbUpsert('items', payload); }
+      catch(e){ showToast('Save failed — check your connection.'); return; }
+    }
+    document.getElementById('bulkCategoryMsg').textContent = 'Saved ✓';
+    setTimeout(function(){ document.getElementById('bulkCategoryMsg').textContent = ''; }, 2200);
+    populateCategoryFilter();
+    renderBoard(); renderStats();
+  }
+
+  function generatePrintSheet(){
+    var printArea = document.getElementById('printArea');
+    printArea.innerHTML = '';
+    if(!window.QRCode) return;
+    state.items.forEach(function(item){
+      var cell = document.createElement('div');
+      cell.className = 'print-tag';
+      var qrDiv = document.createElement('div');
+      cell.appendChild(qrDiv);
+      var label = document.createElement('div');
+      label.className = 'print-tag-label';
+      label.textContent = item.name;
+      var idLabel = document.createElement('div');
+      idLabel.className = 'print-tag-id';
+      idLabel.textContent = item.id;
+      cell.appendChild(label);
+      cell.appendChild(idLabel);
+      printArea.appendChild(cell);
+      try{ new QRCode(qrDiv, { text:item.id, width:88, height:88, correctLevel:QRCode.CorrectLevel.M }); }catch(e){}
+    });
+  }
+
+  function showConfirm(message, onConfirm){
+    var overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML =
+      '<div class="modal-tag" style="max-width:360px;text-align:center;">'+
+        '<p style="font-size:14px;line-height:1.5;margin:6px 0 20px;">'+escapeHtml(message)+'</p>'+
+        '<div style="display:flex;gap:10px;">'+
+          '<button class="btn-secondary" id="confirmCancelBtn" style="flex:1;">Cancel</button>'+
+          '<button class="btn-danger" id="confirmOkBtn" style="flex:1;">Confirm</button>'+
+        '</div>'+
+      '</div>';
+    document.body.appendChild(overlay);
+    function cleanup(){ if(overlay.parentNode) document.body.removeChild(overlay); }
+    overlay.querySelector('#confirmCancelBtn').onclick = cleanup;
+    overlay.querySelector('#confirmOkBtn').onclick = function(){ cleanup(); onConfirm(); };
+    overlay.addEventListener('click', function(e){ if(e.target === overlay) cleanup(); });
+  }
+
+  function clearLogs(){
+    showConfirm('Clear the entire activity log for everyone? This cannot be undone.', async function(){
+      if(CONFIGURED){
+        try{ await sbDeleteAll('logs'); }
+        catch(e){ showToast('Clear failed — check your connection.'); return; }
+      }
+      state.logs = [];
+      showToast('Activity log cleared.');
+      renderBoard(); renderStats(); renderLogTab();
+    });
+  }
+
+  function resetItems(){
+    showConfirm('Reset all 200 items to default placeholder names, stock, categories, and photos? Custom edits will be lost. The activity log stays intact.', async function(){
+      state.items = seedItems();
+      if(CONFIGURED){
+        try{ await sbUpsert('items', state.items); }
+        catch(e){ showToast('Reset failed — check your connection.'); return; }
+      }
+      showToast('Items reset to defaults.');
+      populateCategoryFilter();
+      renderBoard(); renderStats(); renderSetupTab();
+    });
+  }
+
+  function switchTab(name){
+    if(name === 'setup' && !isAdmin) name = 'board';
+    activeTab = name;
+    document.querySelectorAll('.tab-btn').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('data-tab') === name);
+    });
+    document.querySelectorAll('.tab-panel').forEach(function(p){
+      p.classList.toggle('active', p.id === 'tab-' + name);
+    });
+    if(name === 'log') renderLogTab();
+    if(name === 'setup') renderSetupTab();
+    if(name !== 'scan' && scanning) stopScan();
+  }
+
+  function toggleAdmin(){
+    if(isAdmin){
+      isAdmin = false;
+      showToast('Admin mode off.');
+      updateAdminUI();
+      return;
+    }
+    var pop = document.getElementById('adminPopover');
+    var wasHidden = pop.classList.contains('hidden');
+    pop.classList.toggle('hidden');
+    if(wasHidden){
+      var input = document.getElementById('adminPassInput');
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  function attemptAdminUnlock(){
+    var input = document.getElementById('adminPassInput');
+    var pass = input.value.trim();
+    if(pass === ADMIN_PASSCODE){
+      isAdmin = true;
+      document.getElementById('adminPopover').classList.add('hidden');
+      showToast('Admin mode on — item editing and Setup are unlocked.');
+    }else{
+      showToast('Incorrect passcode.');
+      input.value = '';
+      input.focus();
+    }
+    updateAdminUI();
+  }
+
+  function updateAdminUI(){
+    var btn = document.getElementById('adminToggleBtn');
+    if(btn){
+      btn.textContent = isAdmin ? '🔓 Admin (on)' : '🔒 Admin';
+      btn.classList.toggle('active', isAdmin);
+    }
+    if(isAdmin){
+      var pop = document.getElementById('adminPopover');
+      if(pop) pop.classList.add('hidden');
+    }
+    var setupTabBtn = document.querySelector('.tab-btn[data-tab="setup"]');
+    if(setupTabBtn) setupTabBtn.style.display = isAdmin ? '' : 'none';
+    if(!isAdmin && activeTab === 'setup') switchTab('board');
+    if(current.itemId) renderModal();
+    if(activeTab === 'log') renderLogTab();
+  }
+
+  function wireEvents(){
+    document.querySelectorAll('.tab-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){ switchTab(btn.getAttribute('data-tab')); });
+    });
+
+    document.getElementById('itemsGrid').addEventListener('click', function(e){
+      var card = e.target.closest('.tag-card');
+      if(card) openModal(card.getAttribute('data-id'));
+    });
+    document.getElementById('itemsGrid').addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){
+        var card = e.target.closest('.tag-card');
+        if(card){ e.preventDefault(); openModal(card.getAttribute('data-id')); }
+      }
+    });
+
+    document.getElementById('boardSearch').addEventListener('input', renderBoard);
+    document.getElementById('boardFilter').addEventListener('change', renderBoard);
+    document.getElementById('boardCategoryFilter').addEventListener('change', renderBoard);
+
+    document.getElementById('modalOverlay').addEventListener('click', function(e){
+      if(e.target.id === 'modalOverlay') closeModal();
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape') closeModal();
+    });
+
+    document.getElementById('startScanBtn').addEventListener('click', startScan);
+    document.getElementById('stopScanBtn').addEventListener('click', stopScan);
+    document.getElementById('manualFindBtn').addEventListener('click', manualFind);
+    document.getElementById('manualFindInput').addEventListener('keydown', function(e){
+      if(e.key === 'Enter') manualFind();
+    });
+
+    document.getElementById('logSearch').addEventListener('input', renderLogTab);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+    document.getElementById('saveBulkNamesBtn').addEventListener('click', saveBulkNames);
+    document.getElementById('saveBulkStockBtn').addEventListener('click', saveBulkStock);
+    document.getElementById('saveBulkCategoryBtn').addEventListener('click', saveBulkCategory);
+    document.getElementById('printTagsBtn').addEventListener('click', function(){
+      generatePrintSheet();
+      setTimeout(function(){ window.print(); }, 250);
+    });
+    document.getElementById('clearLogsBtn').addEventListener('click', clearLogs);
+    document.getElementById('resetItemsBtn').addEventListener('click', resetItems);
+    document.getElementById('adminToggleBtn').addEventListener('click', toggleAdmin);
+    document.getElementById('adminUnlockBtn').addEventListener('click', attemptAdminUnlock);
+    document.getElementById('adminShowBtn').addEventListener('click', function(){
+      var input = document.getElementById('adminPassInput');
+      input.type = input.type === 'password' ? 'text' : 'password';
+      input.focus();
+    });
+    document.getElementById('adminPassInput').addEventListener('keydown', function(e){
+      if(e.key === 'Enter') attemptAdminUnlock();
+    });
+    document.addEventListener('click', function(e){
+      var pop = document.getElementById('adminPopover');
+      if(pop && !pop.classList.contains('hidden') &&
+         !pop.contains(e.target) && e.target.id !== 'adminToggleBtn'){
+        pop.classList.add('hidden');
+      }
+    });
+  }
+
+  function checkLibraries(){
+    var placeholder = document.getElementById('scanPlaceholder');
+    if(!window.jsQR || window.__jsQRLoadFailed){
+      if(placeholder){
+        placeholder.innerHTML = '<div>⚠️</div><div>Camera scanning couldn\'t load its QR library (probably a network or ad-blocker issue). '+
+          'Try reloading the page, or use manual find below instead.</div>';
+      }
+      var startBtn = document.getElementById('startScanBtn');
+      if(startBtn) startBtn.disabled = true;
+    }
+    if(!window.QRCode || window.__qrcodeLoadFailed){
+      showToast('QR code generator failed to load — tag QR codes and printing won\'t work until you reload the page.');
+    }
+  }
+
+  async function init(){
+    document.getElementById('itemsGrid').innerHTML = '<div class="empty-msg">Loading inventory…</div>';
+    await loadData();
+    wireEvents();
+    populateCategoryFilter();
+    renderStats();
+    renderBoard();
+    renderSetupTab();
+    updateAdminUI();
+    checkLibraries();
+    if(CONFIGURED) setInterval(pollRefresh, 8000);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
